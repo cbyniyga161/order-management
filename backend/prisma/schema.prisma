@@ -1,0 +1,231 @@
+// Prisma Schema for Order Management System
+// PostgreSQL database with TypeScript ORM
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// 用户角色枚举
+enum UserRole {
+  admin
+  design
+  production
+  packaging
+}
+
+// 订单状态枚举
+enum OrderStatus {
+  pending_design    // 待设计
+  designing         // 设计中
+  pending_production // 待生产
+  producing         // 生产中
+  pending_packaging // 待包装
+  packaging         // 包装中
+  completed         // 已完成
+}
+
+// 计价单位枚举
+enum PricingUnit {
+  weight_kg    // 重量-千克
+  weight_ton   // 重量-吨
+  area_m2      // 面积-平方米
+  volume_m3    // 体积-立方米
+  quantity_pcs // 数量-个/张
+  length_m     // 长度-米
+}
+
+// 用户表
+model User {
+  id            String    @id @default(uuid())
+  username      String    @unique
+  passwordHash  String    @map("password_hash")
+  name          String
+  role          UserRole
+  isActive      Boolean   @default(true) @map("is_active")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  // 关联
+  designs       OrderDesign[]
+  productions   OrderProduction[]
+  packagings    OrderPackaging[]
+
+  @@map("users")
+}
+
+// 材料分类表
+model MaterialCategory {
+  id          String    @id @default(uuid())
+  name        String
+  parentId    String?   @map("parent_id")
+  sortOrder   Int       @default(0) @map("sort_order")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  // 自关联
+  parent      MaterialCategory?  @relation("CategoryParent", fields: [parentId], references: [id])
+  children    MaterialCategory[] @relation("CategoryParent")
+  materials   Material[]
+
+  @@map("material_categories")
+}
+
+// 材料表
+model Material {
+  id              String      @id @default(uuid())
+  code            String      @unique
+  name            String
+  categoryId      String      @map("category_id")
+  pricingUnit     PricingUnit @map("pricing_unit")
+  unitPrice       Decimal     @map("unit_price") @db.Decimal(12, 2)
+  specifications  Json?       @map("specifications") // 存储规格信息，如尺寸、厚度、克重等
+  stockQuantity   Decimal     @default(0) @map("stock_quantity") @db.Decimal(10, 2)
+  supplier        String?
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+
+  // 关联
+  category        MaterialCategory @relation(fields: [categoryId], references: [id])
+  productionMaterials ProductionMaterial[]
+
+  @@map("materials")
+}
+
+// 订单表
+model Order {
+  id                    String      @id @default(uuid())
+  orderNo               String      @unique @map("order_no")
+  customerName          String      @map("customer_name")
+  customerContact       String?     @map("customer_contact")
+  productImage          String?     @map("product_image")
+  sizeSpec              String?     @map("size_spec")
+  quantity              Int
+  unitPrice             Decimal     @map("unit_price") @db.Decimal(12, 2)
+  shippingFee           Decimal     @default(0) @map("shipping_fee") @db.Decimal(12, 2)
+  totalAmount           Decimal     @map("total_amount") @db.Decimal(12, 2)
+  deliveryDeadline      DateTime    @map("delivery_deadline") @db.Date
+  customContent         String?     @map("custom_content")
+  productionRequirements String?    @map("production_requirements")
+  packagingRequirements String?     @map("packaging_requirements")
+  status                OrderStatus @default(pending_design)
+  createdAt             DateTime    @default(now()) @map("created_at")
+  updatedAt             DateTime    @updatedAt @map("updated_at")
+
+  // 关联
+  design                OrderDesign?
+  production            OrderProduction?
+  packaging             OrderPackaging?
+  statusLogs            OrderStatusLog[]
+
+  @@map("orders")
+}
+
+// 订单设计记录表
+model OrderDesign {
+  id            String    @id @default(uuid())
+  orderId       String    @unique @map("order_id")
+  designerId    String    @map("designer_id")
+  workHours     Decimal   @map("work_hours") @db.Decimal(4, 1)
+  remarks       String?
+  designFiles   Json?     @map("design_files") // 存储设计稿文件路径数组
+  completedAt   DateTime? @map("completed_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  // 关联
+  order         Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  designer      User      @relation(fields: [designerId], references: [id])
+
+  @@map("order_designs")
+}
+
+// 订单生产记录表
+model OrderProduction {
+  id                String    @id @default(uuid())
+  orderId           String    @unique @map("order_id")
+  operatorId        String    @map("operator_id")
+  startTime         DateTime? @map("start_time")
+  endTime           DateTime? @map("end_time")
+  printQuantity     Int?      @map("print_quantity")
+  printTimePerUnit  Decimal?  @map("print_time_per_unit") @db.Decimal(6, 2) // 分钟
+  remarks           String?
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  // 关联
+  order             Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  operator          User      @relation(fields: [operatorId], references: [id])
+  materials         ProductionMaterial[]
+
+  @@map("order_productions")
+}
+
+// 生产材料使用表
+model ProductionMaterial {
+  id            String    @id @default(uuid())
+  productionId  String    @map("production_id")
+  materialId    String    @map("material_id")
+  quantityUsed  Decimal   @map("quantity_used") @db.Decimal(10, 2)
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  // 关联
+  production    OrderProduction @relation(fields: [productionId], references: [id], onDelete: Cascade)
+  material      Material        @relation(fields: [materialId], references: [id])
+
+  @@map("production_materials")
+}
+
+// 订单包装记录表
+model OrderPackaging {
+  id                String    @id @default(uuid())
+  orderId           String    @unique @map("order_id")
+  operatorId        String    @map("operator_id")
+  boxType           String?   @map("box_type")
+  packagingQuantity Int?      @map("packaging_quantity")
+  completedAt       DateTime? @map("completed_at")
+  remarks           String?
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  // 关联
+  order             Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  operator          User      @relation(fields: [operatorId], references: [id])
+  accessories       PackagingAccessory[]
+
+  @@map("order_packagings")
+}
+
+// 包装配件使用表
+model PackagingAccessory {
+  id            String    @id @default(uuid())
+  packagingId   String    @map("packaging_id")
+  accessoryName String    @map("accessory_name")
+  quantity      Int
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  // 关联
+  packaging     OrderPackaging @relation(fields: [packagingId], references: [id], onDelete: Cascade)
+
+  @@map("packaging_accessories")
+}
+
+// 订单状态变更日志表
+model OrderStatusLog {
+  id          String      @id @default(uuid())
+  orderId     String      @map("order_id")
+  fromStatus  OrderStatus @map("from_status")
+  toStatus    OrderStatus @map("to_status")
+  operatorId  String?     @map("operator_id")
+  remarks     String?
+  createdAt   DateTime    @default(now()) @map("created_at")
+
+  // 关联
+  order       Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("order_status_logs")
+}

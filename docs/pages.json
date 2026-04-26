@@ -1,0 +1,47 @@
+[
+  {
+    "pageKey": "azbphy",
+    "title": "/",
+    "url": "/"
+  },
+  {
+    "pageKey": "fq939o",
+    "title": "/dashboard",
+    "url": "/dashboard"
+  },
+  {
+    "pageKey": "hjty73",
+    "title": "/login",
+    "url": "/login"
+  },
+  {
+    "pageKey": "qix8kc",
+    "title": "/materials",
+    "url": "/materials"
+  },
+  {
+    "pageKey": "ggct1l",
+    "title": "/orders",
+    "url": "/orders"
+  },
+  {
+    "pageKey": "gi9dew",
+    "title": "/orders/:id",
+    "url": "/orders/:id"
+  },
+  {
+    "pageKey": "j8ppp2",
+    "title": "/orders/:id/edit",
+    "url": "/orders/:id/edit"
+  },
+  {
+    "pageKey": "z9fuoj",
+    "title": "/orders/new",
+    "url": "/orders/new"
+  },
+  {
+    "pageKey": "dcs35k",
+    "title": "/users",
+    "url": "/users"
+  }
+]

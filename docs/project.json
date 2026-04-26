@@ -1,0 +1,8 @@
+{
+  "project_type": "web",
+  "sub_project_type": "",
+  "name": "订单生产管理系统",
+  "app_slug": "order-management",
+  "version_description": "添加源代码下载入口",
+  "preview_type": "pc"
+}

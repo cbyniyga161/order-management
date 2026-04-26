@@ -1,0 +1,4 @@
+[2026-04-26 02:18:05] [INFO] ==== setup-project.js =====
+[2026-04-26 02:18:05] [DEBUG] [PPT Setup] stdin 数据: {"session_id":"2048224339148681216","transcript_path":"/root/.codebuddy/projects/workspace/2048224339148681216.jsonl","cwd":"/workspace","hook_event_name":"PreToolUse","tool_name":"Skill","tool_input":{"skill":"web-implement","args":"init --name \"订单生产管理系统\" --slug \"order-management\""},"client":"CLI","version":"2.90.0","generation_id":"2141708d0c664cbc953b69f13a072c60","model":"kimi-k2.5","call_id":"Skill:21"}
+[2026-04-26 02:18:05] [INFO] [PPT Setup] skill: web-implement
+[2026-04-26 02:18:05] [INFO] [PPT Setup] 跳过: skill 是 "web-implement"，不是 "ppt-implement"
